@@ -319,7 +319,6 @@ async function placeOrder(){
  if(!cart.length)
   return alert("السلة فارغة");
 
- const whatsappWindow=window.open("about:blank","_blank");
 
  try{
   const latest=await publicRequest(
@@ -378,11 +377,7 @@ ${address}
   const whatsappURL=
    "https://wa.me/201275644074?text="+encodeURIComponent(message);
 
-  if(whatsappWindow){
-   whatsappWindow.location.href=whatsappURL;
-  }else{
-   window.open(whatsappURL,"_blank");
-  }
+  
 
   cart=[];
   saveCart();
@@ -391,6 +386,7 @@ ${address}
   closeModal("checkoutModal");
 
   alert("تم تسجيل الطلب بنجاح. افتح واتساب واضغط إرسال لإرسال تفاصيل الطلب.");
+  window.location.href = whatsappURL;
 
   document.getElementById("customerName").value="";
   document.getElementById("customerPhone").value="";
