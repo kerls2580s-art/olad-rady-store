@@ -319,24 +319,22 @@ async function placeOrder(){
  if(!cart.length)
   return alert("السلة فارغة");
 
- // فتح نافذة واتساب أثناء ضغطة العميل لتجنب حظر النوافذ المنبثقة
  const whatsappWindow=window.open("about:blank","_blank");
 
  try{
-  // إعادة فحص المخزون
   const latest=await publicRequest(
    "products?select=id,stock,is_active&id=in.("+cart.map(p=>p.id).join(",")+")"
   );
 
   for(const item of cart){
    const p=latest.find(x=>Number(x.id)===Number(item.id));
+
    if(!p||!p.is_active||Number(p.stock)<item.qty)
     throw new Error("الكمية المطلوبة من "+item.name+" لم تعد متاحة");
   }
 
   const total=cart.reduce((s,p)=>s+p.price*p.qty,0);
 
-  // تسجيل الطلب في قاعدة البيانات
   await publicRequest("orders",{
    method:"POST",
    headers:{Prefer:"return=minimal"},
@@ -356,14 +354,12 @@ async function placeOrder(){
    })
   });
 
-  // تجهيز رسالة واتساب لصاحب المتجر
-  const orderNumber="طلب جديد";
   const itemsText=cart.map((p,i)=>
    `${i+1}- ${p.name}\nالكمية: ${p.qty}\nالسعر: ${money(p.price*p.qty)}`
   ).join("\n\n");
 
   const message=
-`🛍️ ${orderNumber} - مكتب أولاد راضي
+`🛍️ طلب جديد - مكتب أولاد راضي
 
 👤 اسم العميل: ${name}
 📞 رقم الهاتف: ${phone}
@@ -388,7 +384,6 @@ ${address}
    window.open(whatsappURL,"_blank");
   }
 
-  // تفريغ السلة بعد نجاح تسجيل الطلب
   cart=[];
   saveCart();
   updateCartCount();
@@ -406,42 +401,6 @@ ${address}
   alert("لم يتم تسجيل الطلب: "+e.message);
  }
 }
-
- const name=document.getElementById("customerName").value.trim();
- const phone=document.getElementById("customerPhone").value.trim();
- const address=document.getElementById("customerAddress").value.trim();
- if(!name||!phone||!address)return alert("من فضلك أكمل بيانات الشحن");
- if(!/^01[0125][0-9]{8}$/.test(phone))return alert("اكتب رقم هاتف مصري صحيح");
- try{
-  // نعيد فحص المخزون قبل تسجيل الطلب
-  const latest=await publicRequest("products?select=id,stock,is_active&id=in.("+cart.map(p=>p.id).join(",")+")");
-  for(const item of cart){
-   const p=latest.find(x=>Number(x.id)===Number(item.id));
-   if(!p||!p.is_active||Number(p.stock)<item.qty)throw new Error("الكمية المطلوبة من "+item.name+" لم تعد متاحة");
-  }
-  const total=cart.reduce((s,p)=>s+p.price*p.qty,0);
-  await publicRequest("orders",{
-   method:"POST",
-   headers:{Prefer:"return=minimal"},
-   body:JSON.stringify({
-    customer_name:name,
-    phone,
-    address,
-    items:cart.map(p=>({id:p.id,name:p.name,price:p.price,quantity:p.qty})),
-    total,
-    shipping_fee:0,
-    status:"جديد"
-   })
-  });
-  cart=[];saveCart();updateCartCount();
-  closeModal("checkoutModal");
-  alert("تم تسجيل طلبك بنجاح. سيتم التواصل معك لتأكيد الشحن.");
-  document.getElementById("customerName").value="";
-  document.getElementById("customerPhone").value="";
-  document.getElementById("customerAddress").value="";
- }catch(e){alert("لم يتم تسجيل الطلب: "+e.message)}
-}
-
 /* الأدمن */
 async function loginAdmin(){
  const pass=document.getElementById("adminPassword").value;
