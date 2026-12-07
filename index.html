@@ -1063,7 +1063,8 @@ async function loadOrders(){
      <p>الحالة: ${esc(o.status)}</p><p class="muted">${esc(o.created_at||"")}</p>
      <label>تغيير حالة الطلب</label>
      <select id="status-${Number(o.id)}">${["جديد","قيد التجهيز","تم الشحن","مكتمل","ملغي"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select>
-     <button class="gold" onclick="changeOrderStatus(${Number(o.id)})">حفظ الحالة</button>
+    <button class="gold" onclick="changeOrderStatus(${Number(o.id)})">حفظ الحالة</button>
+<button class="danger" onclick="deleteOrder(${Number(o.id)})">حذف الطلب</button>
     </div>`;
   }).join("")||"<p class='empty'>لا توجد طلبات حتى الآن</p>";
  }catch(e){box.textContent="تعذر تحميل الطلبات: "+e.message}
@@ -1075,7 +1076,17 @@ async function changeOrderStatus(id){
   alert("تم تحديث حالة الطلب");await loadOrders();
  }catch(e){alert(e.message)}
 }
+async function deleteOrder(id){
+ if(!confirm("هل أنت متأكد من حذف هذا الطلب نهائيًا؟"))return;
 
+ try{
+  await adminRequest("delete-order",{id});
+  alert("تم حذف الطلب بنجاح");
+  await loadOrders();
+ }catch(e){
+  alert("تعذر حذف الطلب: "+e.message);
+ }
+}
 updateCartCount();
 addSizeRow();
 addColorRow();
